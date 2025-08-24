@@ -1,0 +1,134 @@
+#include <Servo.h>
+
+// Motor driver pins
+int ENA = 5;
+int IN1 = 6;
+int IN2 = 7;
+int IN3 = 8;
+int IN4 = 9;
+int ENB = 10;
+
+// Ultrasonic sensor pins
+int trigPin = 11;
+int echoPin = 12;
+
+// Servo pin
+int servoPin = 3;
+
+Servo myServo;
+
+// Variables
+long duration;
+int distance;
+int leftDistance, rightDistance;
+
+void setup() {
+  // Motor setup
+  pinMode(ENA, OUTPUT);
+  pinMode(ENB, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+
+  // Ultrasonic setup
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+
+  // Servo setup
+  myServo.attach(servoPin);
+
+  // Start servo facing forward
+  myServo.write(90);
+
+  Serial.begin(9600);
+}
+
+void loop() {
+  distance = getDistance();
+
+  Serial.print("Front Distance: ");
+  Serial.println(distance);
+
+  if (distance > 20) {
+    moveForward();
+  } else {
+    stopMotors();
+    delay(300);
+
+    // Look left
+    myServo.write(150);  // Turn servo left
+    delay(500);
+    leftDistance = getDistance();
+    Serial.print("Left Distance: ");
+    Serial.println(leftDistance);
+
+    // Look right
+    myServo.write(30);  // Turn servo right
+    delay(500);
+    rightDistance = getDistance();
+    Serial.print("Right Distance: ");
+    Serial.println(rightDistance);
+
+    // Reset to forward
+    myServo.write(90);
+    delay(300);
+
+    if (leftDistance > rightDistance) {
+      turnLeft();
+      delay(600);
+    } else {
+      turnRight();
+      delay(600);
+    }
+  }
+}
+
+// Function to measure distance
+int getDistance() {
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+
+  duration = pulseIn(echoPin, HIGH, 20000); // timeout after 20ms
+  if (duration == 0) return 999; // No echo
+  return duration * 0.034 / 2;
+}
+
+// Motor functions
+void moveForward() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  analogWrite(ENA, 160);
+  analogWrite(ENB, 160);
+}
+
+void turnLeft() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  analogWrite(ENA, 160);
+  analogWrite(ENB, 160);
+}
+
+void turnRight() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  analogWrite(ENA, 160);
+  analogWrite(ENB, 160);
+}
+
+void stopMotors() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+}
